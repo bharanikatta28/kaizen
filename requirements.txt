@@ -1,0 +1,26 @@
+# --- web framework / server ---
+fastapi
+uvicorn[standard]
+python-multipart   # required by FastAPI for Form(...) / File(...) uploads
+
+# --- auth service ---
+sqlalchemy
+psycopg2-binary     # PostgreSQL driver used by auth/database.py
+pydantic
+email-validator     # required by pydantic's EmailStr
+pwdlib[argon2]
+python-jose[cryptography]
+
+# --- LLM / question generation / evaluation (both interview services) ---
+langchain-core
+langchain-groq
+groq
+python-dotenv
+
+# --- resume upload / RAG service (upload_question) ---
+pypdf
+langchain-text-splitters
+langchain-huggingface
+langchain-chroma
+chromadb
+sentence-transformers

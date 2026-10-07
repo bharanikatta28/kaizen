@@ -1,15 +1,9 @@
-
 import json
 import logging
 
 from dotenv import load_dotenv
 load_dotenv()
 
-# Reuse the same cached LLM/model-name setup as rag.py instead of
-# building a second, differently-configured client with the same
-# invalid model id ("gemini-3.6-flash"). Also reuse its JSON-parsing
-# helper (handles response.content being a str or a list of blocks)
-# instead of keeping a second, drifting copy here.
 from upload_question.rag import get_llm, _parse_llm_json
 
 logger = logging.getLogger(__name__)
@@ -20,15 +14,8 @@ def generate_questions(
     question_count=5
 ):
 
-    skills = resume_data.get(
-        "skills",
-        []
-    )
-
-    projects = resume_data.get(
-        "projects",
-        []
-    )
+    skills = resume_data.get("skills", [])
+    projects = resume_data.get("projects", [])
 
     if not skills and not projects:
         raise ValueError(

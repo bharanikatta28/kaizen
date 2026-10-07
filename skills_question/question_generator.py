@@ -1,4 +1,3 @@
-
 import json
 import re
 
@@ -53,7 +52,6 @@ def generate_questions_from_skills(skills: str, number: int = 5):
     [
         {"type": "skills", "questions": ["q1", "q2", ...]}
     ]
-    This shape matches what main.py expects when building clean_questions.
     """
     chain = skill_prompt | llm
 

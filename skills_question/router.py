@@ -1,28 +1,28 @@
 import os
 import shutil
-import uuid
+import tempfile
 
-from fastapi import FastAPI, UploadFile, File, Form, HTTPException
+from fastapi import APIRouter, UploadFile, File, Form, HTTPException, Query
+from starlette.concurrency import run_in_threadpool
 
 from skills_question.question_generator import generate_questions_from_skills
 from skills_question.answer_evaluator import evaluate_answer
 from skills_question.voice_handler import transcribe_audio
 from skills_question.report_generator import generate_report
 from skills_question import session as session_store
-from fastapi.middleware.cors import CORSMiddleware
-app = FastAPI()
 
-app.add_middleware(CORSMiddleware, allow_origins=["*"], allow_methods=["*"], allow_headers=["*"])
+router = APIRouter(prefix="/skills", tags=["Skills Interview"])
 
-@app.post("/generate-questions-from-skills")
+
+@router.post("/generate-questions-from-skills")
 async def generate_questions_from_user_skills(
-    skills: str,
-    number: int = 5
+    skills: str = Query(...),
+    number: int = Query(5, ge=1, le=20),
 ):
-    questions = generate_questions_from_skills(
-        skills,
-        number
-    )
+    try:
+        questions = await run_in_threadpool(generate_questions_from_skills, skills, number)
+    except ValueError as exc:
+        raise HTTPException(status_code=422, detail=str(exc))
 
     clean_questions = []
     flat_questions = []  # flattened, ordered list used for session indexing
@@ -30,7 +30,7 @@ async def generate_questions_from_user_skills(
     for question in questions:
         clean_questions.append({
             "type": question["type"],
-            "questions": question["questions"]
+            "questions": question["questions"],
         })
         flat_questions.extend(question["questions"])
 
@@ -40,13 +40,14 @@ async def generate_questions_from_user_skills(
         "session_id": session_id,
         "method": "skills",
         "skills": skills,
-        "questions": clean_questions
+        "questions": clean_questions,
     }
 
-@app.post("/generate-report")
+
+@router.post("/generate-report")
 async def generate_final_report(
     session_id: str = Form(...),
-    candidate_name: str = Form(None)
+    candidate_name: str = Form(None),
 ):
     session = session_store.get_session(session_id)
     if session is None:
@@ -55,25 +56,27 @@ async def generate_final_report(
     if not session["answers"]:
         raise HTTPException(status_code=400, detail="No answers submitted yet")
 
-    return generate_report(session_id, session, candidate_name)
+    try:
+        return await run_in_threadpool(generate_report, session_id, session, candidate_name)
+    except ValueError as exc:
+        raise HTTPException(status_code=422, detail=str(exc))
 
 
-@app.post("/submit-text-answer")
+@router.post("/submit-text-answer")
 async def submit_text_answer(
     session_id: str = Form(...),
     question_index: int = Form(...),
-    answer: str = Form(...)
+    answer: str = Form(...),
 ):
-    """
-    Validate a typed answer for question `question_index` of the given
-    session. The server looks up the real question text itself, so the
-    frontend only needs to send the index + the answer.
-    """
     question = session_store.get_question(session_id, question_index)
     if question is None:
         raise HTTPException(status_code=404, detail="Session or question index not found")
 
-    result = evaluate_answer(question, answer)
+    try:
+        result = await run_in_threadpool(evaluate_answer, question, answer)
+    except ValueError as exc:
+        raise HTTPException(status_code=422, detail=str(exc))
+
     session_store.save_answer(session_id, question_index, result)
 
     result["session_id"] = session_id
@@ -82,31 +85,32 @@ async def submit_text_answer(
     return result
 
 
-@app.post("/submit-voice-answer")
+@router.post("/submit-voice-answer")
 async def submit_voice_answer(
     session_id: str = Form(...),
     question_index: int = Form(...),
-    audio: UploadFile = File(...)
+    audio: UploadFile = File(...),
 ):
-    """
-    Same as /submit-text-answer, but the answer is a voice recording that
-    gets transcribed first.
-    """
     question = session_store.get_question(session_id, question_index)
     if question is None:
         raise HTTPException(status_code=404, detail="Session or question index not found")
 
-    temp_filename = f"/tmp/{uuid.uuid4()}_{audio.filename}"
-    with open(temp_filename, "wb") as buffer:
+    suffix = os.path.splitext(audio.filename or "")[1] or ".webm"
+    with tempfile.NamedTemporaryFile(delete=False, suffix=suffix) as buffer:
         shutil.copyfileobj(audio.file, buffer)
+        temp_filename = buffer.name
 
     try:
-        transcribed_text = transcribe_audio(temp_filename)
+        transcribed_text = await run_in_threadpool(transcribe_audio, temp_filename)
     finally:
         if os.path.exists(temp_filename):
             os.remove(temp_filename)
 
-    result = evaluate_answer(question, transcribed_text)
+    try:
+        result = await run_in_threadpool(evaluate_answer, question, transcribed_text)
+    except ValueError as exc:
+        raise HTTPException(status_code=422, detail=str(exc))
+
     session_store.save_answer(session_id, question_index, result)
 
     result["session_id"] = session_id

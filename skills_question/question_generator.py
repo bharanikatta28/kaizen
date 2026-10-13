@@ -30,6 +30,7 @@ Return ONLY valid JSON, with no extra text, no explanation, and no markdown code
         "question 3"
     ]
 }}
+donot give the same questions 
 """)
 
 

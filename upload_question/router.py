@@ -2,9 +2,10 @@ import os
 import uuid
 import tempfile
 
-from fastapi import APIRouter, UploadFile, File, Form, HTTPException, Query
+from fastapi import APIRouter, UploadFile, File, Form, HTTPException, Query, Header
 from starlette.concurrency import run_in_threadpool
 
+from llm_provider import to_http_error
 from upload_question.rag import process_resume
 from upload_question.question_generator import generate_questions
 from upload_question.voice_handling import transcribe_audio
@@ -15,6 +16,8 @@ router = APIRouter(prefix="/resume", tags=["Resume Interview"])
 
 MAX_UPLOAD_BYTES = 10 * 1024 * 1024  # 10 MB
 
+# The app sends the user's Google API key in the X-Google-Api-Key header.
+
 
 # ---------------------------------------------
 # Upload Resume -> Generate Questions
@@ -23,6 +26,7 @@ MAX_UPLOAD_BYTES = 10 * 1024 * 1024  # 10 MB
 async def create_questions(
     file: UploadFile = File(...),
     count: int = Query(5, ge=1, le=20),
+    x_google_api_key: str = Header(None),
 ):
     if not (file.filename or "").lower().endswith(".pdf"):
         raise HTTPException(status_code=400, detail="Only PDF files are allowed")
@@ -39,8 +43,12 @@ async def create_questions(
         temp_path = temp_file.name
 
     try:
-        resume_data = await run_in_threadpool(process_resume, temp_path, resume_id)
-        questions = await run_in_threadpool(generate_questions, resume_data, count)
+        resume_data = await run_in_threadpool(
+            process_resume, temp_path, resume_id, x_google_api_key
+        )
+        questions = await run_in_threadpool(
+            generate_questions, resume_data, count, x_google_api_key
+        )
 
         session_id, indexed_questions = session_store.create_session(questions)
 
@@ -59,13 +67,16 @@ async def create_questions(
     except ValueError as exc:
         raise HTTPException(status_code=422, detail=str(exc))
 
+    except Exception as exc:
+        raise to_http_error(exc)
+
     finally:
         if os.path.exists(temp_path):
             os.remove(temp_path)
 
 
 # ---------------------------------------------
-# Transcribe only (no evaluation)
+# Transcribe only (no evaluation) - Groq Whisper, not used by the app any more
 # ---------------------------------------------
 @router.post("/transcribe")
 async def transcribe(audio: UploadFile = File(...)):
@@ -94,6 +105,7 @@ async def submit_answer(
     answer_type: str = Form(...),  # "typing" or "voice"
     answer_text: str = Form(None),
     audio: UploadFile = File(None),
+    x_google_api_key: str = Header(None),
 ):
     if answer_type not in ("typing", "voice"):
         raise HTTPException(status_code=400, detail="answer_type must be 'typing' or 'voice'")
@@ -133,9 +145,12 @@ async def submit_answer(
             question["question"],
             question["skill_or_project"],
             final_answer_text,
+            x_google_api_key,
         )
     except ValueError as exc:
         raise HTTPException(status_code=422, detail=str(exc))
+    except Exception as exc:
+        raise to_http_error(exc)
 
     session_store.save_answer(session_id, question_id, evaluation)
 
@@ -151,7 +166,11 @@ async def submit_answer(
 # Final report for a session
 # ---------------------------------------------
 @router.get("/report/{session_id}")
-async def get_report(session_id: str, candidate_name: str = Query(None)):
+async def get_report(
+    session_id: str,
+    candidate_name: str = Query(None),
+    x_google_api_key: str = Header(None),
+):
     session = session_store.get_session(session_id)
 
     if session is None:
@@ -161,6 +180,10 @@ async def get_report(session_id: str, candidate_name: str = Query(None)):
         raise HTTPException(status_code=400, detail="No answers submitted yet for this session")
 
     try:
-        return await run_in_threadpool(generate_report, session_id, session, candidate_name)
+        return await run_in_threadpool(
+            generate_report, session_id, session, candidate_name, api_key=x_google_api_key
+        )
     except ValueError as exc:
         raise HTTPException(status_code=422, detail=str(exc))
+    except Exception as exc:
+        raise to_http_error(exc)

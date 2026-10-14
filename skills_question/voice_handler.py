@@ -5,7 +5,15 @@ from dotenv import load_dotenv
 
 load_dotenv()
 
-groq_client = Groq(api_key=os.getenv("GROQ_API_KEY"))
+_groq_client = None
+
+
+def _client():
+    # created only when a voice file is uploaded, so the server starts without a Groq key
+    global _groq_client
+    if _groq_client is None:
+        _groq_client = Groq(api_key=os.getenv("GROQ_API_KEY"))
+    return _groq_client
 
 
 def transcribe_audio(file_path: str) -> str:
@@ -19,7 +27,7 @@ def transcribe_audio(file_path: str) -> str:
         The transcribed text.
     """
     with open(file_path, "rb") as audio_file:
-        transcription = groq_client.audio.transcriptions.create(
+        transcription = _client().audio.transcriptions.create(
             file=audio_file,
             model="whisper-large-v3",
             response_format="text",

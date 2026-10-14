@@ -9,7 +9,7 @@ from langchain_text_splitters import RecursiveCharacterTextSplitter
 from langchain_huggingface import HuggingFaceEmbeddings
 from langchain_chroma import Chroma
 
-from langchain_groq import ChatGroq
+from llm_provider import get_llm as _provider_get_llm
 
 logger = logging.getLogger(__name__)
 
@@ -24,10 +24,7 @@ logger = logging.getLogger(__name__)
 
 import os
 
-GROQ_MODEL = os.getenv("GROQ_MODEL", "openai/gpt-oss-120b")
-
 _embeddings = None
-_llm = None
 
 
 def get_embeddings():
@@ -39,14 +36,9 @@ def get_embeddings():
     return _embeddings
 
 
-def get_llm():
-    global _llm
-    if _llm is None:
-        _llm = ChatGroq(
-            model=GROQ_MODEL,
-            temperature=0
-        )
-    return _llm
+def get_llm(api_key=None, temperature=0):
+    # Gemini (Google) model, using the key sent by the app
+    return _provider_get_llm(api_key, temperature)
 
 
 # --------------------------------------------------
@@ -193,7 +185,7 @@ def _parse_llm_json(content):
         ) from exc
 
 
-def extract_skills_and_projects(vectorstore):
+def extract_skills_and_projects(vectorstore, api_key=None):
 
     relevant_information = retrieve_resume_information(
         vectorstore
@@ -205,6 +197,12 @@ def extract_skills_and_projects(vectorstore):
     prompt = f"""
 Extract skills and projects from this resume data.
 
+Rules:
+- Use ONLY text that is explicitly written in the resume below.
+- Do not guess, infer or add any skill or project that is not written there.
+- Copy skill and project names exactly as written.
+- If there are no skills or no projects, return an empty list for it.
+
 Return JSON only:
 {{
   "skills": [],
@@ -215,7 +213,7 @@ Resume:
 {relevant_information}
 """
 
-    response = get_llm().invoke(prompt)
+    response = get_llm(api_key).invoke(prompt)
 
     return _parse_llm_json(response.content)
 
@@ -228,7 +226,7 @@ Resume:
 # store doesn't grow unbounded across requests.
 # --------------------------------------------------
 
-def process_resume(file_path, resume_id):
+def process_resume(file_path, resume_id, api_key=None):
 
     # PDF
     text = extract_resume_text(file_path)
@@ -247,7 +245,7 @@ def process_resume(file_path, resume_id):
 
     try:
         # Retrieve + LLM
-        resume_data = extract_skills_and_projects(vectorstore)
+        resume_data = extract_skills_and_projects(vectorstore, api_key)
     finally:
         # Free the collection now that we've extracted what we need.
         try:

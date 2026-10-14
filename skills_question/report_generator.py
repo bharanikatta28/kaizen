@@ -5,7 +5,8 @@ from collections import OrderedDict
 from datetime import datetime
 
 # Reuse the LLM client and JSON helper already defined in answer_evaluator.py
-from skills_question.answer_evaluator import llm, _extract_json
+from skills_question.answer_evaluator import _extract_json
+from llm_provider import get_llm
 
 logger = logging.getLogger(__name__)
 
@@ -44,7 +45,7 @@ def _match_skill(name: str, skills: list) -> str:
     return "General"
 
 
-def _analyse_with_llm(rows: list, skills: list) -> dict:
+def _analyse_with_llm(rows: list, skills: list, api_key: str = None) -> dict:
     """
     One LLM call that (a) tags each question with one of the entered skills
     and (b) writes the qualitative feedback. All numbers are computed in
@@ -68,20 +69,27 @@ Skills tested: {json.dumps(skills)}
 Questions and results (JSON):
 {json.dumps(rows, indent=2)}
 
+Rules:
+- Use ONLY the questions, scores and feedback above. Do not invent anything about the candidate.
+- Strengths must come from questions that scored 7 or more.
+- Areas to improve must come from questions that scored below 7 or were not answered.
+- Recommended topics must be directly related to the skills tested and to the weak questions. Do not add unrelated topics.
+- If there is little evidence, write fewer points instead of guessing.
+
 Return ONLY valid JSON, with no extra text and no markdown fences:
 {{
   "question_skills": [{{"index": 0, "skill": "<exactly one of the skills tested>"}}],
   "summary": "<2 sentences on what the candidate did well>",
   "improvement_advice": "<1-2 sentences on what to improve>",
   "motivational_quote": "<one short encouraging line>",
-  "strengths": ["<3-4 short points>"],
-  "areas_to_improve": ["<3 short points>"],
-  "recommended_topics": ["<4 short topics>"]
+  "strengths": ["<up to 4 short points, only if supported by the data>"],
+  "areas_to_improve": ["<up to 3 short points, only if supported by the data>"],
+  "recommended_topics": ["<up to 4 short topics related to the tested skills>"]
 }}
 """
 
     try:
-        data = _extract_json(llm.invoke(prompt).content)
+        data = _extract_json(get_llm(api_key, 0).invoke(prompt).content)
         if not isinstance(data, dict):
             return default
         for key, value in default.items():
@@ -98,7 +106,7 @@ Return ONLY valid JSON, with no extra text and no markdown fences:
 # --------------------------------------------------
 
 def generate_report(session_id: str, session: dict, candidate_name: str = None,
-                    interview_type: str = "Technical Interview") -> dict:
+                    interview_type: str = "Technical Interview", api_key: str = None) -> dict:
     """
     session is the dict from session.py:
         {"skills": str, "questions": [str], "answers": {"0": evaluation},
@@ -126,7 +134,7 @@ def generate_report(session_id: str, session: dict, candidate_name: str = None,
             "feedback": ev.get("feedback", "") if answered else "",
         })
 
-    analysis = _analyse_with_llm(rows, skills)
+    analysis = _analyse_with_llm(rows, skills, api_key)
     skill_of = {
         item.get("index"): _match_skill(item.get("skill", ""), skills)
         for item in analysis["question_skills"] if isinstance(item, dict)

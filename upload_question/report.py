@@ -20,7 +20,7 @@ MAX_SCORE = 10
 # 1. GRADE A SINGLE ANSWER  (unchanged)
 # --------------------------------------------------
 
-def evaluate_answer(question: str, skill_or_project: str, answer_text: str) -> dict:
+def evaluate_answer(question: str, skill_or_project: str, answer_text: str, api_key: str = None) -> dict:
     """
     Grade one candidate answer against its question.
 
@@ -45,6 +45,11 @@ Question (related to "{skill_or_project}"):
 Candidate's answer:
 {answer_text}
 
+Rules:
+- Judge ONLY against well-established, widely accepted technical facts. Do not invent facts, APIs, versions or statistics.
+- Base your feedback only on what the candidate actually wrote. Do not assume things they did not say.
+- If you are not sure what the correct answer is, say so in the feedback, keep the score moderate, and do not claim a specific correct answer.
+
 Grade the answer. Return JSON only, no markdown, in exactly this shape:
 {{
   "answer": "<the candidate's answer, verbatim>",
@@ -54,7 +59,7 @@ Grade the answer. Return JSON only, no markdown, in exactly this shape:
 }}
 """
 
-    response = get_llm().invoke(prompt)
+    response = get_llm(api_key).invoke(prompt)
     evaluation = _parse_llm_json(response.content)
 
     if not isinstance(evaluation, dict):
@@ -105,7 +110,7 @@ def _sorted_question_ids(questions: dict) -> list:
     return sorted(questions.keys(), key=lambda k: int(k) if str(k).isdigit() else k)
 
 
-def _generate_qualitative_feedback(rows: list) -> dict:
+def _generate_qualitative_feedback(rows: list, api_key: str = None) -> dict:
     """
     One LLM call for the written parts of the report. Numbers are never
     taken from the model - they are all computed in Python.
@@ -125,19 +130,26 @@ You are summarizing a candidate's technical interview.
 Per-question results (JSON):
 {json.dumps(rows, indent=2)}
 
+Rules:
+- Use ONLY the questions, scores and feedback above. Do not invent anything about the candidate.
+- Strengths must come from questions that scored 7 or more.
+- Areas to improve must come from questions that scored below 7 or were not answered.
+- Recommended topics must be directly related to the skills or projects asked about. Do not add unrelated topics.
+- If there is little evidence, write fewer points instead of guessing.
+
 Return JSON only, no markdown, in exactly this shape:
 {{
   "summary": "<2 sentences on what the candidate did well>",
   "improvement_advice": "<1-2 sentences on what to improve>",
   "motivational_quote": "<one short encouraging line>",
-  "strengths": ["<3-4 short points>"],
-  "areas_to_improve": ["<3 short points>"],
-  "recommended_topics": ["<4 short topics>"]
+  "strengths": ["<up to 4 short points, only if supported by the data>"],
+  "areas_to_improve": ["<up to 3 short points, only if supported by the data>"],
+  "recommended_topics": ["<up to 4 short topics related to the questions asked>"]
 }}
 """
 
     try:
-        data = _parse_llm_json(get_llm().invoke(prompt).content)
+        data = _parse_llm_json(get_llm(api_key).invoke(prompt).content)
         if not isinstance(data, dict):
             return default
         for key in default:
@@ -158,6 +170,7 @@ def generate_report(
     session: dict,
     candidate_name: str = None,
     interview_type: str = "Technical Interview",
+    api_key: str = None,
 ) -> dict:
     """
     session is the dict from session_store:
@@ -229,7 +242,7 @@ def generate_report(
     start = datetime.fromtimestamp(created_at) if created_at else datetime.now()
     duration = round((datetime.now() - start).total_seconds() / 60) if created_at else None
 
-    feedback = _generate_qualitative_feedback(llm_rows)
+    feedback = _generate_qualitative_feedback(llm_rows, api_key)
 
     return {
         "report_title": "AI Interview Report",

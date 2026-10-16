@@ -80,7 +80,7 @@ async def transcribe(audio: UploadFile = File(...)):
 
     try:
         text = await run_in_threadpool(
-            transcribe_audio, audio_bytes, audio.filename or "answer.webm"
+         audio_bytes, audio.filename or "answer.webm"
         )
     except ValueError as exc:
         raise HTTPException(status_code=422, detail=str(exc))
@@ -125,7 +125,7 @@ async def submit_answer(
 
         try:
             final_answer_text = await run_in_threadpool(
-                transcribe_audio, audio_bytes, audio.filename or "answer.webm"
+                 audio_bytes, audio.filename or "answer.webm"
             )
         except ValueError as exc:
             raise HTTPException(status_code=422, detail=str(exc))

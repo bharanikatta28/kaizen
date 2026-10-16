@@ -124,7 +124,7 @@ async def submit_voice_answer(
         temp_filename = buffer.name
 
     try:
-        transcribed_text = await run_in_threadpool(transcribe_audio, temp_filename)
+        transcribed_text = await run_in_threadpool( temp_filename)
     finally:
         if os.path.exists(temp_filename):
             os.remove(temp_filename)

@@ -24,3 +24,4 @@ langchain-huggingface
 langchain-chroma
 chromadb
 sentence-transformers
+psycopg[binary]

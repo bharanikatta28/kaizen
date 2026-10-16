@@ -9,7 +9,7 @@ from starlette.concurrency import run_in_threadpool
 from llm_provider import to_http_error
 from skills_question.question_generator import generate_questions_from_skills
 from skills_question.answer_evaluator import evaluate_answer
-from skills_question.voice_handler import transcribe_audio
+
 from skills_question.report_generator import generate_report
 from skills_question import session as session_store
 

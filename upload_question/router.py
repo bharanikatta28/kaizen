@@ -8,7 +8,7 @@ from starlette.concurrency import run_in_threadpool
 from llm_provider import to_http_error
 from upload_question.rag import process_resume
 from upload_question.question_generator import generate_questions
-from upload_question.voice_handling import transcribe_audio
+
 from upload_question.report import evaluate_answer, generate_report
 from upload_question.session_store import session_store
 

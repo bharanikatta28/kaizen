@@ -7,7 +7,7 @@ from dotenv import load_dotenv
 load_dotenv()
 
 
-from upload_question.rag import get_llm, _parse_llm_json
+from upload_question.rag import invoke_json
 
 logger = logging.getLogger(__name__)
 
@@ -56,8 +56,7 @@ Grade the answer. Return JSON only, no markdown, in exactly this shape:
 }}
 """
 
-    response = get_llm(api_key).invoke(prompt)
-    evaluation = _parse_llm_json(response.content)
+    evaluation = invoke_json(prompt, api_key, 0)
 
     if not isinstance(evaluation, dict):
         raise ValueError("Model did not return a JSON object for the evaluation")
@@ -146,7 +145,7 @@ Return JSON only, no markdown, in exactly this shape:
 """
 
     try:
-        data = _parse_llm_json(get_llm(api_key).invoke(prompt).content)
+        data = invoke_json(prompt, api_key, 0)
         if not isinstance(data, dict):
             return default
         for key in default:

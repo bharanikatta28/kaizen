@@ -1,5 +1,6 @@
 import json
 import logging
+import re
 
 from pypdf import PdfReader
 
@@ -142,22 +143,58 @@ def _stringify_llm_content(content):
     return str(content)
 
 
+def _extract_json_block(text):
+    """Return the substring from the first { or [ to its matching last } or ]."""
+    starts = [i for i in (text.find("{"), text.find("[")) if i != -1]
+    if not starts:
+        return text
+    start = min(starts)
+    end = max(text.rfind("}"), text.rfind("]"))
+    return text[start:end + 1] if end > start else text
+
+
 def _parse_llm_json(content):
-    content = _stringify_llm_content(content).strip()
+    """Parse JSON from an LLM reply, tolerating fences, extra text and trailing commas."""
+    text = _stringify_llm_content(content).strip()
 
-    if content.startswith("```"):
-        content = content.replace("```json", "")
-        content = content.replace("```", "")
-        content = content.strip()
+    # Remove ```json fences
+    text = re.sub(r"^```(?:json)?\s*|\s*```$", "", text, flags=re.I).strip()
 
+    block = _extract_json_block(text)
+    # Remove trailing commas before } or ]
+    no_trailing = re.sub(r",\s*([}\]])", r"\1", block)
+
+    last_exc = None
+    for candidate in (text, block, no_trailing):
+        try:
+            return json.loads(candidate)
+        except json.JSONDecodeError as exc:
+            last_exc = exc
+
+    # Last resort: json-repair (pip install json-repair), if installed
     try:
-        return json.loads(content)
-    except json.JSONDecodeError as exc:
-        
-        logger.error("LLM returned invalid JSON: %s", content)
-        raise ValueError(
-            f"Model returned invalid JSON: {exc}"
-        ) from exc
+        import json_repair
+        repaired = json_repair.loads(block)
+        if isinstance(repaired, (dict, list)) and repaired:
+            return repaired
+    except Exception:
+        pass
+
+    logger.error("LLM returned invalid JSON: %s", text)
+    raise ValueError(f"Model returned invalid JSON: {last_exc}") from last_exc
+
+
+def invoke_json(prompt, api_key=None, temperature=0, tries=3):
+    """Call the LLM and parse its JSON reply, retrying if the JSON is invalid."""
+    last_exc = None
+    for attempt in range(1, tries + 1):
+        response = get_llm(api_key, temperature).invoke(prompt)
+        try:
+            return _parse_llm_json(response.content)
+        except ValueError as exc:
+            last_exc = exc
+            logger.warning("Invalid JSON from model (attempt %d/%d)", attempt, tries)
+    raise last_exc
 
 
 def extract_skills_and_projects(vectorstore, api_key=None):
@@ -188,9 +225,7 @@ Resume:
 {relevant_information}
 """
 
-    response = get_llm(api_key).invoke(prompt)
-
-    return _parse_llm_json(response.content)
+    return invoke_json(prompt, api_key, 0)
 
 
 

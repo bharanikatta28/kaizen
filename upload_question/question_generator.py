@@ -1,4 +1,3 @@
-
 import hashlib
 import json
 import logging
@@ -9,7 +8,7 @@ from collections import deque
 from dotenv import load_dotenv
 load_dotenv()
 
-from upload_question.rag import get_llm, _parse_llm_json
+from upload_question.rag import invoke_json
 
 logger = logging.getLogger(__name__)
 
@@ -132,8 +131,7 @@ Return ONLY valid JSON, with no markdown or explanation:
 """
 
         try:
-            response = get_llm(api_key, 0.5).invoke(prompt)
-            items = _parse_llm_json(response.content)
+            items = invoke_json(prompt, api_key, 0.5)
 
         except Exception:
             logger.exception("Failed to generate interview questions")

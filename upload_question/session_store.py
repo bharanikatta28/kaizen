@@ -61,5 +61,5 @@ class SessionStore:
             return self._sessions.get(session_id)
 
 
-# Single process-wide instance, imported by main.py
+
 session_store = SessionStore()

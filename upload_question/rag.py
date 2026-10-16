@@ -14,13 +14,7 @@ from llm_provider import get_llm as _provider_get_llm
 logger = logging.getLogger(__name__)
 
 
-# --------------------------------------------------
-# MODULE-LEVEL SINGLETONS
-# --------------------------------------------------
-# These are expensive to construct (model loading / client init).
-# Building them per-request (as the original code did) is the single
-# biggest performance problem in this pipeline. Build once, reuse.
-# --------------------------------------------------
+
 
 import os
 
@@ -41,9 +35,7 @@ def get_llm(api_key=None, temperature=0):
     return _provider_get_llm(api_key, temperature)
 
 
-# --------------------------------------------------
-# 1. EXTRACT TEXT FROM PDF
-# --------------------------------------------------
+
 
 def extract_resume_text(file_path):
 
@@ -57,9 +49,7 @@ def extract_resume_text(file_path):
     return text
 
 
-# --------------------------------------------------
-# 2. CREATE CHUNKS
-# --------------------------------------------------
+
 
 def create_chunks(text):
 
@@ -82,14 +72,7 @@ def create_chunks(text):
     return chunks
 
 
-# --------------------------------------------------
-# 3. CREATE EMBEDDINGS + CHROMA
-# --------------------------------------------------
-# FIX: collection_name is now per-resume (caller passes a unique id)
-# instead of a hardcoded "resume_collection". Reusing one fixed name
-# across requests let chunks from different resumes leak into the
-# same collection and pollute retrieval for other users.
-# --------------------------------------------------
+
 
 def create_vector_database(chunks, collection_name):
 
@@ -102,9 +85,7 @@ def create_vector_database(chunks, collection_name):
     return vectorstore
 
 
-# --------------------------------------------------
-# 4. RETRIEVE SKILLS AND PROJECT INFORMATION
-# --------------------------------------------------
+
 
 def retrieve_resume_information(vectorstore):
 
@@ -124,7 +105,7 @@ def retrieve_resume_information(vectorstore):
 
         retrieved_documents.extend(docs)
 
-    # Remove duplicate chunks
+    
     unique_chunks = []
 
     seen = set()
@@ -142,15 +123,10 @@ def retrieve_resume_information(vectorstore):
     return "\n\n".join(unique_chunks)
 
 
-# --------------------------------------------------
-# 5. SEND RETRIEVED DATA TO LLM
-# --------------------------------------------------
+
 
 def _stringify_llm_content(content):
-    # response.content from langchain_google_genai is not always a
-    # plain string — it can be a list of content blocks, e.g.
-    # [{"type": "text", "text": "..."}]. Normalize either shape to
-    # a single string before parsing.
+    
     if isinstance(content, str):
         return content
 
@@ -177,8 +153,7 @@ def _parse_llm_json(content):
     try:
         return json.loads(content)
     except json.JSONDecodeError as exc:
-        # FIX: previously this crashed uncaught, surfacing a raw
-        # traceback to the client. Now it fails predictably.
+        
         logger.error("LLM returned invalid JSON: %s", content)
         raise ValueError(
             f"Model returned invalid JSON: {exc}"
@@ -218,13 +193,7 @@ Resume:
     return _parse_llm_json(response.content)
 
 
-# --------------------------------------------------
-# 6. COMPLETE RAG PIPELINE
-# --------------------------------------------------
-# FIX: accepts resume_id so the Chroma collection is isolated per
-# resume, and cleans the collection up afterwards so the vector
-# store doesn't grow unbounded across requests.
-# --------------------------------------------------
+
 
 def process_resume(file_path, resume_id, api_key=None):
 
@@ -236,18 +205,18 @@ def process_resume(file_path, resume_id, api_key=None):
             "Could not extract text from PDF"
         )
 
-    # Chunk
+    
     chunks = create_chunks(text)
 
-    # Embedding + Chroma (isolated collection per resume)
+    
     collection_name = f"resume_{resume_id}"
     vectorstore = create_vector_database(chunks, collection_name)
 
     try:
-        # Retrieve + LLM
+        
         resume_data = extract_skills_and_projects(vectorstore, api_key)
     finally:
-        # Free the collection now that we've extracted what we need.
+        
         try:
             vectorstore.delete_collection()
         except Exception:

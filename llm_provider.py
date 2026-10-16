@@ -17,8 +17,11 @@ load_dotenv()
 DEFAULT_MODEL = "gemini-3.5-flash-lite"
 MODEL = (os.getenv("GEMINI_MODEL") or DEFAULT_MODEL).strip()
 
+# Google issues keys starting with "AIza" (classic) and "AQ." (newer format).
+KEY_PREFIXES = ("AIza", "AQ.")
+
 # Guard: a pasted API key in GEMINI_MODEL causes "unexpected model name format".
-if MODEL.startswith(("AQ.", "AIza")) or " " in MODEL:
+if MODEL.startswith(KEY_PREFIXES) or " " in MODEL:
     raise RuntimeError(
         "GEMINI_MODEL in .env is not a model name (it looks like an API key). "
         f"Set it to a model name like {DEFAULT_MODEL}, or remove the line."
@@ -47,6 +50,22 @@ def get_llm(api_key: str = None, temperature: float = 0):
     else:
         temperature = float(temperature)
     return _build(key, temperature, MODEL)
+
+
+def looks_like_google_key(key: str) -> bool:
+    """Light format check. Accepts both AIza... and AQ.... keys."""
+    key = (key or "").strip()
+    return len(key) >= 20 and " " not in key and key.startswith(KEY_PREFIXES)
+
+
+def verify_key(api_key: str) -> None:
+    """Make one tiny real call so a wrong key is caught when the user saves it."""
+    if not looks_like_google_key(api_key):
+        raise HTTPException(status_code=400, detail="That doesn't look like a Google API key.")
+    try:
+        get_llm(api_key).invoke("ping")
+    except Exception as exc:
+        raise to_http_error(exc)
 
 
 def to_text(content) -> str:

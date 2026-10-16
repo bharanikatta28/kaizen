@@ -4,20 +4,18 @@ import logging
 from collections import OrderedDict
 from datetime import datetime
 
-# Reuse the LLM client and JSON helper already defined in answer_evaluator.py
+
 from skills_question.answer_evaluator import _extract_json
 from llm_provider import get_llm
 
 logger = logging.getLogger(__name__)
 
 MAX_SCORE = 10
-CORRECT_MIN = 7   # score >= 7 -> correct
-PARTIAL_MIN = 4   # score 4-6  -> partially correct, below 4 -> incorrect
+CORRECT_MIN = 7   
+PARTIAL_MIN = 4   
 
 
-# --------------------------------------------------
-# HELPERS
-# --------------------------------------------------
+
 
 def _pct(part, whole) -> int:
     return round(100 * part / whole) if whole else 0
@@ -101,9 +99,7 @@ Return ONLY valid JSON, with no extra text and no markdown fences:
         return default
 
 
-# --------------------------------------------------
-# MAIN ENTRY POINT
-# --------------------------------------------------
+
 
 def generate_report(session_id: str, session: dict, candidate_name: str = None,
                     interview_type: str = "Technical Interview", api_key: str = None) -> dict:
@@ -121,7 +117,7 @@ def generate_report(session_id: str, session: dict, candidate_name: str = None,
     if not total:
         raise ValueError("No questions found for this session")
 
-    # ---- per-question rows ----
+
     rows = []
     for i, question in enumerate(questions):
         ev = answers.get(str(i))
@@ -140,7 +136,7 @@ def generate_report(session_id: str, session: dict, candidate_name: str = None,
         for item in analysis["question_skills"] if isinstance(item, dict)
     }
 
-    # ---- aggregate numbers (all computed here) ----
+    
     dist = {"correct": 0, "partially_correct": 0, "incorrect": 0, "unanswered": 0}
     question_scores = []
     by_skill = OrderedDict((s, {"score": 0, "questions": 0}) for s in skills)

@@ -9,7 +9,7 @@ _groq_client = None
 
 
 def _client():
-    # created only when a voice file is uploaded, so the server starts without a Groq key
+    
     global _groq_client
     if _groq_client is None:
         _groq_client = Groq(api_key=os.getenv("GROQ_API_KEY"))
@@ -34,8 +34,7 @@ def transcribe_audio(file_path: str) -> str:
             language="en"
         )
 
-    # response_format="text" returns a plain string on some SDK versions
-    # and an object with a `.text` attribute on others — handle both.
+    
     if isinstance(transcription, str):
         return transcription.strip()
     return getattr(transcription, "text", "").strip()

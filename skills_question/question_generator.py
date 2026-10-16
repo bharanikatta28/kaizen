@@ -9,9 +9,6 @@ from dotenv import load_dotenv
 
 load_dotenv()
 
-
-# Moderate temperature: enough variety, but low enough to avoid made-up content.
-# Variety comes mostly from the random focus areas and the "do not repeat" list.
 TEMPERATURE = 0.5
 
 ANGLES = [
@@ -46,7 +43,7 @@ If valid:
 - Do not repeat these questions: {avoid}
 - Randomly include a general knowledge question with probability 30%.
 - Keep every question clear and distinct.
-- Start with easy questions and then move to medium ones, so the user gets comfortable.
+- Start with easy to easy questions and then move to medium ones, so the user gets comfortable.
 
 Variation: {seed}
 

@@ -6,8 +6,7 @@ from datetime import datetime
 from dotenv import load_dotenv
 load_dotenv()
 
-# Reuse the same cached LLM client and JSON-parsing helpers as the rest
-# of the pipeline instead of building a second, drifting copy.
+
 from upload_question.rag import get_llm, _parse_llm_json
 
 logger = logging.getLogger(__name__)
@@ -16,9 +15,7 @@ VALID_VERDICTS = {"correct", "partially_correct", "incorrect"}
 MAX_SCORE = 10
 
 
-# --------------------------------------------------
-# 1. GRADE A SINGLE ANSWER  (unchanged)
-# --------------------------------------------------
+
 
 def evaluate_answer(question: str, skill_or_project: str, answer_text: str, api_key: str = None) -> dict:
     """

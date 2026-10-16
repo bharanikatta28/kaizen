@@ -6,7 +6,7 @@ from jose import jwt
 
 load_dotenv()
 
-# Password hashing
+
 password_hash = PasswordHash.recommended()
 
 

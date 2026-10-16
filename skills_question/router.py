@@ -36,7 +36,7 @@ async def generate_questions_from_user_skills(
         raise to_http_error(exc)
     
     clean_questions = []
-    flat_questions = []  # flattened, ordered list used for session indexing
+    flat_questions = []  
 
     for question in questions:
         clean_questions.append({
@@ -106,8 +106,7 @@ async def submit_text_answer(
     return result
 
 
-# Voice upload (uses Groq Whisper). The app now uses on-device live captions and sends
-# typed text, so this endpoint is not called by the app any more.
+
 @router.post("/submit-voice-answer")
 async def submit_voice_answer(
     session_id: str = Form(...),

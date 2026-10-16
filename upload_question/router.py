@@ -16,12 +16,7 @@ router = APIRouter(prefix="/resume", tags=["Resume Interview"])
 
 MAX_UPLOAD_BYTES = 10 * 1024 * 1024  # 10 MB
 
-# The app sends the user's Google API key in the X-Google-Api-Key header.
 
-
-# ---------------------------------------------
-# Upload Resume -> Generate Questions
-# ---------------------------------------------
 @router.post("/generate-questions")
 async def create_questions(
     file: UploadFile = File(...),
@@ -75,9 +70,7 @@ async def create_questions(
             os.remove(temp_path)
 
 
-# ---------------------------------------------
-# Transcribe only (no evaluation) - Groq Whisper, not used by the app any more
-# ---------------------------------------------
+
 @router.post("/transcribe")
 async def transcribe(audio: UploadFile = File(...)):
     audio_bytes = await audio.read()
@@ -95,14 +88,12 @@ async def transcribe(audio: UploadFile = File(...)):
     return {"text": text}
 
 
-# ---------------------------------------------
-# Submit an answer (typed or voice) -> evaluate
-# ---------------------------------------------
+
 @router.post("/submit-answer")
 async def submit_answer(
     session_id: str = Form(...),
     question_id: str = Form(...),
-    answer_type: str = Form(...),  # "typing" or "voice"
+    answer_type: str = Form(...),  
     answer_text: str = Form(None),
     audio: UploadFile = File(None),
     x_google_api_key: str = Header(None),
@@ -162,9 +153,7 @@ async def submit_answer(
     }
 
 
-# ---------------------------------------------
-# Final report for a session
-# ---------------------------------------------
+
 @router.get("/report/{session_id}")
 async def get_report(
     session_id: str,

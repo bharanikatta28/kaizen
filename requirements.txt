@@ -13,8 +13,8 @@ python-jose[cryptography]
 
 # --- LLM / question generation / evaluation (both interview services) ---
 langchain-core
-langchain-groq
-groq
+langchain-google-genai
+google-genai
 python-dotenv
 
 # --- resume upload / RAG service (upload_question) ---

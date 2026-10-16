@@ -53,7 +53,7 @@ def generate_questions(
     if question_count < 1:
         raise ValueError("question_count must be at least 1")
 
-    # Create a key for tracking recent questions for this resume.
+    
     key = hashlib.md5(
         json.dumps(
             [skills, projects],
@@ -69,7 +69,7 @@ def generate_questions(
     seen = {_norm(q) for q in recent}
     collected = []
 
-    # Retry if the model returns too few usable questions.
+    
     for _ in range(3):
         need = question_count - len(collected)
 
@@ -144,7 +144,7 @@ Return ONLY valid JSON, with no markdown or explanation:
                 "Model did not return a list of questions"
             )
 
-        # Separate GK from technical questions.
+        
         technical_items = []
         gk_items = []
 
@@ -174,7 +174,7 @@ Return ONLY valid JSON, with no markdown or explanation:
                     "skill_or_project": category or "General",
                 })
 
-        # Collect technical questions first.
+    
         for item in technical_items:
             question = item["question"]
             normalized = _norm(question)
@@ -188,7 +188,7 @@ Return ONLY valid JSON, with no markdown or explanation:
             if len(collected) >= question_count:
                 break
 
-        # Add one GK question if there is room.
+       
         if len(collected) < question_count and gk_items:
             available_gk = [
                 item for item in gk_items
@@ -212,7 +212,7 @@ Return ONLY valid JSON, with no markdown or explanation:
             "Could not generate questions. Please try again."
         )
 
-    # Save generated questions to prevent repetition.
+    
     recent.extend(
         item["question"] for item in collected
     )

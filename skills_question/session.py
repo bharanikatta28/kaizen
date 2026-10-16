@@ -2,14 +2,10 @@ import time
 import uuid
 from typing import Optional, List, Dict
 
-# NOTE: this is an in-memory store — fine for local dev / a single process.
-# If you deploy with multiple workers (gunicorn -w N) or need sessions to
-# survive a restart, swap this dict for Redis or a DB table with the same
-# functions below (create_session / get_session / save_answer / ...).
+
 
 _SESSIONS: Dict[str, dict] = {}
-SESSION_TTL_SECONDS = 60 * 60  # sessions expire after 1 hour of inactivity
-
+SESSION_TTL_SECONDS = 60 * 60  
 
 def create_session(skills: str, questions: List[str]) -> str:
     """
@@ -20,8 +16,8 @@ def create_session(skills: str, questions: List[str]) -> str:
     session_id = str(uuid.uuid4())
     _SESSIONS[session_id] = {
         "skills": skills,
-        "questions": questions,          # flat ordered list of question strings
-        "answers": {},                   # question_index (str) -> evaluation dict
+        "questions": questions,       
+        "answers": {},                 
         "created_at": time.time(),
         "updated_at": time.time(),
     }

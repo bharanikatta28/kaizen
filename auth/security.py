@@ -18,7 +18,7 @@ def verify_password(password: str, hashed_password: str):
     return password_hash.verify(password, hashed_password)
 
 
-# JWT - set SECRET_KEY in .env; the fallback is your original value.
+
 SECRET_KEY = os.getenv("SECRET_KEY", "my-secret-key")
 ALGORITHM = "HS256"
 

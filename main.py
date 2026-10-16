@@ -27,6 +27,6 @@ app.include_router(skills_router)   # /skills/...
 app.include_router(resume_router)   # /resume/...
 
 
-@app.get("/")
+@app.get("/health")
 def health():
     return {"status": "ok"}

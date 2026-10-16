@@ -1,7 +1,23 @@
 
-__pycache__/
-*.pyc
-.venv/
-venv/
+# Environment variables and secrets
 .env
-requirements.txt
+.env.*
+!.env.example
+
+# Python
+__pycache__/
+*.py[cod]
+venv/
+.venv/
+
+# Local databases
+*.db
+*.sqlite
+*.sqlite3
+
+# Node.js
+node_modules/
+
+# Build output
+dist/
+build/

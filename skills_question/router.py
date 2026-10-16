@@ -1,6 +1,7 @@
 import os
 import shutil
 import tempfile
+import logging
 
 from fastapi import APIRouter, UploadFile, File, Form, HTTPException, Query, Header
 from starlette.concurrency import run_in_threadpool
@@ -17,7 +18,7 @@ router = APIRouter(prefix="/skills", tags=["Skills Interview"])
 # The app sends the user's Google API key in the X-Google-Api-Key header
 # (FastAPI maps the parameter x_google_api_key to that header automatically).
 
-
+logger = logging.getLogger("uvicorn.error")
 @router.post("/generate-questions-from-skills")
 async def generate_questions_from_user_skills(
     skills: str = Query(...),
@@ -31,8 +32,9 @@ async def generate_questions_from_user_skills(
     except ValueError as exc:
         raise HTTPException(status_code=422, detail=str(exc))
     except Exception as exc:
+        logger.exception("generate-questions failed")
         raise to_http_error(exc)
-
+    
     clean_questions = []
     flat_questions = []  # flattened, ordered list used for session indexing
 

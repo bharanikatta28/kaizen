@@ -12,6 +12,7 @@ load_dotenv()
 
 # Moderate temperature: enough variety, but low enough to avoid made-up content.
 # Variety comes mostly from the random focus areas and the "do not repeat" list.
+TEMPERATURE = 0.5
 
 ANGLES = [
     "concepts", "practical usage", "debugging", "best practices",
@@ -45,7 +46,7 @@ If valid:
 - Do not repeat these questions: {avoid}
 - Randomly include a general knowledge question with probability 30%.
 - Keep every question clear and distinct.
-- ask question with easy questions and then start the medium questions,so user gets comfortable.
+- Start with easy questions and then move to medium ones, so the user gets comfortable.
 
 Variation: {seed}
 
@@ -57,7 +58,7 @@ Return only valid JSON:
 """)
 
 
-def _extract_json(raw_text: str) -> dict:
+def _extract_json(raw_text) -> dict:
     """Strip markdown code fences (```json ... ```) if present and parse JSON."""
     raw_text = to_text(raw_text)
     cleaned = raw_text.strip()
@@ -83,7 +84,8 @@ def generate_questions_from_skills(skills: str, number: int = 5, api_key: str = 
     ]
     Raises ValueError (-> HTTP 422) when the input is not real skills.
     """
-    chain = skill_prompt | get_llm(api_key, 0.5)
+    # Keyword arguments, so the key can never land in the wrong parameter.
+    chain = skill_prompt | get_llm(api_key=api_key, temperature=TEMPERATURE)
 
     key = _norm(skills)
     recent = _RECENT.setdefault(key, deque(maxlen=_MAX_RECENT))

@@ -4,7 +4,7 @@ One place that creates the Gemini (Google) model used everywhere in the backend.
 - The key normally comes from the app (header X-Google-Api-Key), so every user
   uses their own Google key.
 - If the app sends no key, GOOGLE_API_KEY from .env is used as a fallback.
-- Model: Gemini Flash-Lite. Change it with GEMINI_MODEL in .env if Google renames it.
+- Model: Gemini 3.5 Flash-Lite. Change it with GEMINI_MODEL in .env if needed.
 """
 import os
 from functools import lru_cache
@@ -14,7 +14,15 @@ from fastapi import HTTPException
 
 load_dotenv()
 
-MODEL = os.getenv("GEMINI_MODEL", "gemini-3.5-flash-lite")
+DEFAULT_MODEL = "gemini-3.5-flash-lite"
+MODEL = (os.getenv("GEMINI_MODEL") or DEFAULT_MODEL).strip()
+
+# Guard: a pasted API key in GEMINI_MODEL causes "unexpected model name format".
+if MODEL.startswith(("AQ.", "AIza")) or " " in MODEL:
+    raise RuntimeError(
+        "GEMINI_MODEL in .env is not a model name (it looks like an API key). "
+        f"Set it to a model name like {DEFAULT_MODEL}, or remove the line."
+    )
 
 NO_KEY_MESSAGE = "No Google API key received. Add your key in the app's Settings."
 
@@ -63,6 +71,6 @@ def to_http_error(exc: Exception) -> HTTPException:
         return HTTPException(status_code=401, detail="Google rejected your API key. Check it in Settings.")
     if "quota" in low or "resource_exhausted" in low or "429" in low:
         return HTTPException(status_code=429, detail="Google API limit reached. Wait a minute and try again.")
-    if "not found" in low and "model" in low:
-        return HTTPException(status_code=502, detail="The Gemini model name was not found. Set GEMINI_MODEL in .env.")
+    if "unexpected model name" in low or ("not found" in low and "model" in low):
+        return HTTPException(status_code=502, detail="The Gemini model name is invalid or not found. Set GEMINI_MODEL in .env.")
     return HTTPException(status_code=502, detail="The AI service had a problem. Please try again.")

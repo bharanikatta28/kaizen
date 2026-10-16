@@ -14,62 +14,45 @@ load_dotenv()
 # Variety comes mostly from the random focus areas and the "do not repeat" list.
 
 ANGLES = [
-    "core concepts and definitions",
-    "practical day-to-day usage",
-    "debugging and troubleshooting",
-    "best practices",
-    "comparing two related things",
-    "real-world scenarios",
-    "performance and optimisation",
-    "common mistakes and pitfalls",
-    "how it works under the hood",
-    "small code-reading or output-prediction questions",
+    "concepts", "practical usage", "debugging", "best practices",
+    "comparisons", "real-world scenarios", "optimization",
+    "common mistakes", "internal working", "code output"
 ]
 
 NOT_SKILLS_MESSAGE = (
-    "These do not look like real skills. Enter technical or professional skills "
-    "such as Python, SQL, React or Communication."
+    "Enter valid skills, tools, subjects, or job roles "
+    "such as Python, SQL, React, or Communication."
 )
 
 _RECENT = {}
 _MAX_RECENT = 40
 
-
 skill_prompt = ChatPromptTemplate.from_template("""
-You are an AI technical interviewer.
+You are an AI interviewer.
 
-STEP 1 - Check the input.
-Decide whether the text below is a list of REAL technical or professional skills, tools,
-subjects or job roles (for example: Python, SQL, React, Data Structures, Communication).
-If it is random letters, gibberish, unrelated everyday words, a sentence, or names you do not
-recognise as real skills, return exactly:
+Validate the input as real technical/professional skills, tools,
+subjects, or job roles. Reject gibberish or unrelated text.
+
+Input: {skills}
+
+If invalid, return:
 {{"valid": false, "questions": []}}
-Do not guess and do not invent questions for it.
 
-Skills:
-{skills}
+If valid:
+- Generate {number} unique, simple, one-line interview questions.
+- Stay within the given skills and focus on: {angles}.
+- Use established facts; avoid invented or uncertain information.
+- Do not repeat these questions: {avoid}
+- Randomly include a general knowledge question with probability 30%.
+- Keep every question clear and distinct.
+- ask question with easy questions and then start the medium questions,so user gets comfortable.
 
-STEP 2 - Only if the input is valid, write {number} simple one-line technical interview questions.
-Rules:
-- Ask only about well-established, widely known concepts that have a clear, correct answer.
-- Stay strictly inside the listed skills.
-- Do not invent library functions, commands, version numbers, statistics or facts.
-- If you are not certain something exists, do not ask about it.
-- Every question must be clearly different from the others.
-- Focus mainly on: {angles}.
+Variation: {seed}
 
-Do NOT repeat or paraphrase any of these earlier questions:
-{avoid}
-
-Variation code (ignore, just makes this request unique): {seed}
-
-Return ONLY valid JSON, with no extra text, no explanation, and no markdown code fences:
+Return only valid JSON:
 {{
-    "valid": true,
-    "questions": [
-        "question 1",
-        "question 2"
-    ]
+  "valid": true,
+  "questions": ["question 1", "question 2"]
 }}
 """)
 

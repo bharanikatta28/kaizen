@@ -28,5 +28,6 @@ app.include_router(resume_router)   # /resume/...
 
 
 @app.get("/health")
+@app.head("/health")
 def health():
     return {"status": "ok"}

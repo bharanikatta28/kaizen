@@ -20,9 +20,7 @@ python-dotenv
 # --- resume upload / RAG service (upload_question) ---
 pypdf
 langchain-text-splitters
-langchain-huggingface
 langchain-chroma
-chromadb
-sentence-transformers
 psycopg[binary]
 json-repair
+

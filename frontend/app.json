@@ -1,0 +1,64 @@
+{
+  "expo": {
+    "name": "Kaizen",
+    "slug": "kaizen",
+    "scheme": "kaizen",
+    "version": "1.0.0",
+    "orientation": "portrait",
+    "userInterfaceStyle": "automatic",
+    "icon": "./assets/kaizen.png",
+    "splash": {
+      "backgroundColor": "#0F1117"
+    },
+    "assetBundlePatterns": [
+      "**/*"
+    ],
+    "plugins": [
+      [
+        "expo-audio",
+        {
+          "microphonePermission": "Allow Kaizen to access your microphone to record voice answers."
+        }
+      ],
+      ["expo-build-properties", { "android": { "usesCleartextTraffic": true } }],
+      "expo-secure-store",
+      "expo-sqlite",
+      "expo-sharing",
+      [
+        "expo-speech-recognition",
+        {
+          "microphonePermission": "Allow $(PRODUCT_NAME) to use the microphone.",
+          "speechRecognitionPermission": "Allow $(PRODUCT_NAME) to use speech recognition.",
+          "androidSpeechServicePackages": [
+            "com.google.android.googlequicksearchbox"
+          ]
+        }
+      ]
+    ],
+    "ios": {
+      "supportsTablet": true,
+      "infoPlist": {
+        "NSSpeechRecognitionUsageDescription": "Allow $(PRODUCT_NAME) to use speech recognition.",
+        "NSMicrophoneUsageDescription": "Allow $(PRODUCT_NAME) to use the microphone."
+      }
+    },
+    "android": {
+      "package": "com.yourname.kaizen",
+      "adaptiveIcon": {
+        "foregroundImage": "./assets/kaizen.png",
+        "backgroundColor": "#0F1117"
+      },
+      "permissions": [
+        "android.permission.RECORD_AUDIO",
+        "android.permission.MODIFY_AUDIO_SETTINGS",
+        "android.permission.FOREGROUND_SERVICE",
+        "android.permission.FOREGROUND_SERVICE_MEDIA_PLAYBACK"
+      ]
+    },
+    "extra": {
+      "eas": {
+        "projectId": "0086c02f-aee1-42e7-984b-c63d7475d033"
+      }
+    }
+  }
+}

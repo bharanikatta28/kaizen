@@ -1,11 +1,4 @@
-"""
-One place that creates the Gemini (Google) model used everywhere in the backend.
 
-- The key normally comes from the app (header X-Google-Api-Key), so every user
-  uses their own Google key.
-- If the app sends no key, GOOGLE_API_KEY from .env is used as a fallback.
-- Model: Gemini 3.5 Flash-Lite. Change it with GEMINI_MODEL in .env if needed.
-"""
 import os
 from functools import lru_cache
 
@@ -17,10 +10,10 @@ load_dotenv()
 DEFAULT_MODEL = "gemini-3.5-flash-lite"
 MODEL = (os.getenv("GEMINI_MODEL") or DEFAULT_MODEL).strip()
 
-# Google issues keys starting with "AIza" (classic) and "AQ." (newer format).
+
 KEY_PREFIXES = ("AIza", "AQ.")
 
-# Guard: a pasted API key in GEMINI_MODEL causes "unexpected model name format".
+
 if MODEL.startswith(KEY_PREFIXES) or " " in MODEL:
     raise RuntimeError(
         "GEMINI_MODEL in .env is not a model name (it looks like an API key). "
@@ -44,7 +37,7 @@ def get_llm(api_key: str = None, temperature: float = 0):
     key = (api_key or os.getenv("GOOGLE_API_KEY") or "").strip()
     if not key:
         raise ValueError(NO_KEY_MESSAGE)
-    # Optional: set GEMINI_DEFAULT_TEMPERATURE=1 in .env to use Google's default temperature
+    
     if os.getenv("GEMINI_DEFAULT_TEMPERATURE") == "1":
         temperature = None
     else:
